@@ -22,11 +22,27 @@ claude --plugin-dir /path/to/claude-gitlab-plugin
 ## Usage in Claude Code
 
 ```text
+/gl:issue 42
+/gl:mr 101 --diff --discussions
+/gl:issue myproject 42
+/gl:mr myproject 101 --diff --discussions
 /gl:issue mygroup/myproject 42
 /gl:mr mygroup/myproject 101
 /gl:mr mygroup/myproject 101 --diff
 /gl:mr mygroup/myproject 101 --diff --discussions
 ```
+
+The project argument is optional: an IID alone uses
+`${GITLAB_DEFAULT_NAMESPACE}/${GITLAB_DEFAULT_PROJECT}` from the environment.
+The IID is still required and must be a positive
+integer. The first numeric argument is interpreted as the IID; use a full path
+such as `mygroup/123` for a numeric project name.
+
+Bare project names use `${GITLAB_DEFAULT_NAMESPACE}/<project>`. Explicit
+namespace/project paths (including subgroups) are used unchanged and need no
+default settings. There are no built-in namespace or project defaults: missing,
+empty or invalid settings produce an error before any request when needed.
+No remote detection or fallback to any other namespace is performed.
 
 The fetched content is injected into the conversation. Claude can immediately summarise, analyse, or act on it.
 
@@ -54,6 +70,8 @@ Set `GITLAB_URL` and `GITLAB_TOKEN` in your shell or in `~/.claude/settings.json
 ```bash
 export GITLAB_URL="https://gitlab.example.com/api/v4"
 export GITLAB_TOKEN="glpat-xxxxxxxxxxxxxxxxxxxx"
+export GITLAB_DEFAULT_NAMESPACE="mygroup"
+export GITLAB_DEFAULT_PROJECT="myproject"
 ```
 
 **`~/.claude/settings.json`:**
@@ -62,12 +80,21 @@ export GITLAB_TOKEN="glpat-xxxxxxxxxxxxxxxxxxxx"
 {
   "env": {
     "GITLAB_URL": "https://gitlab.example.com/api/v4",
-    "GITLAB_TOKEN": "glpat-xxxxxxxxxxxxxxxxxxxx"
+    "GITLAB_TOKEN": "glpat-xxxxxxxxxxxxxxxxxxxx",
+    "GITLAB_DEFAULT_NAMESPACE": "mygroup",
+    "GITLAB_DEFAULT_PROJECT": "myproject"
   }
 }
 ```
 
 `GITLAB_TOKEN` requires the `read_api` scope (read-only). See [Token Scope](#token-scope) below.
+
+The default settings above are example values, not hard-coded defaults. Set
+`GITLAB_DEFAULT_NAMESPACE` for a bare project name; set both default variables
+for an IID-only invocation. Namespace may include subgroups (e.g. `team/backend`),
+while project must be a name without `/`. Both use letters, digits, dots,
+underscores and hyphens. The plugin does not automatically read `.env` files;
+export the variables in your shell or add them to Claude Code's `env` settings.
 
 ## Direct CLI Usage
 
@@ -153,6 +180,7 @@ Scripts loop on `x-next-page` and stop when it is empty.
 
 ```bash
 bash tests/parse-args.test.sh
+bash tests/fetch-default-project.test.sh
 ```
 
 ## Quick Start (Direct CLI)
@@ -280,6 +308,8 @@ If the issue is ambiguous, list your assumptions before the plan.
 |----------|-------------|---------|
 | `GITLAB_URL` | Base API URL including `/api/v4` | `https://gitlab.example.com/api/v4` |
 | `GITLAB_TOKEN` | Personal access token with `read_api` scope | `glpat-xxxxxxxxxxxxxxxxxxxx` |
+| `GITLAB_DEFAULT_NAMESPACE` | Required when namespace is omitted; no built-in default | `mygroup` |
+| `GITLAB_DEFAULT_PROJECT` | Required when project is omitted; name without `/`, no built-in default | `myproject` |
 | `MAX_DIFF_LINES_PER_FILE` | Max diff lines per file before truncation | `500` (default) |
 
 ## File Overview

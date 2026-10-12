@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: ./fetch-issue.sh <project_path> <issue_iid> [prompt...]
+# Usage: ./fetch-issue.sh [project_path] <issue_iid> [prompt...]
+# Omitted path components use GITLAB_DEFAULT_NAMESPACE/GITLAB_DEFAULT_PROJECT.
 # Example: ./fetch-issue.sh mygroup/myproject 42
 #          ./fetch-issue.sh mygroup/myproject 42 draft an implementation plan
 set -euo pipefail
@@ -7,14 +8,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <project_path> <issue_iid> [prompt...]" >&2
+parse_args "$@"
+if [[ -z "${PARSED_POSITIONALS[0]:-}" || ! "${PARSED_POSITIONALS[1]:-}" =~ ^0*[1-9][0-9]*$ ]]; then
+  echo "Usage: $0 [project_path] <issue_iid> [prompt...]" >&2
+  echo "A positive numeric IID is required. Omitted project uses GITLAB_DEFAULT_NAMESPACE/GITLAB_DEFAULT_PROJECT." >&2
+  echo "A bare project name uses GITLAB_DEFAULT_NAMESPACE." >&2
   echo "Example: $0 mygroup/myproject 42" >&2
   echo "Example: $0 mygroup/myproject 42 draft an implementation plan" >&2
   exit 1
 fi
 
-parse_args "$@"
 load_env
 
 PROJECT_PATH="${PARSED_POSITIONALS[0]}"

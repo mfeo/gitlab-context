@@ -1,7 +1,7 @@
 {
   "name": "gl",
   "description": "Fetch GitLab issue / merge request data as LLM-friendly Markdown",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Jerry Wu"
   },

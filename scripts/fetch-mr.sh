@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: ./fetch-mr.sh <project_path> <mr_iid> [--diff] [--discussions] [prompt...]
+# Usage: ./fetch-mr.sh [project_path] <mr_iid> [--diff] [--discussions] [prompt...]
+# Omitted path components use GITLAB_DEFAULT_NAMESPACE/GITLAB_DEFAULT_PROJECT.
 # Example: ./fetch-mr.sh mygroup/myproject 101
 #          ./fetch-mr.sh mygroup/myproject 101 --diff
 #          ./fetch-mr.sh mygroup/myproject 101 --diff --discussions
@@ -9,14 +10,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <project_path> <mr_iid> [--diff] [--discussions] [prompt...]" >&2
+parse_args "$@"
+if [[ -z "${PARSED_POSITIONALS[0]:-}" || ! "${PARSED_POSITIONALS[1]:-}" =~ ^0*[1-9][0-9]*$ ]]; then
+  echo "Usage: $0 [project_path] <mr_iid> [--diff] [--discussions] [prompt...]" >&2
+  echo "A positive numeric IID is required. Omitted project uses GITLAB_DEFAULT_NAMESPACE/GITLAB_DEFAULT_PROJECT." >&2
+  echo "A bare project name uses GITLAB_DEFAULT_NAMESPACE." >&2
   echo "Example: $0 mygroup/myproject 101" >&2
   echo "Example: $0 mygroup/myproject 101 --diff summarise the risky changes" >&2
   exit 1
 fi
 
-parse_args "$@"
 load_env
 
 PROJECT_PATH="${PARSED_POSITIONALS[0]}"

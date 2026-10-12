@@ -88,9 +88,24 @@ gl_paginate() {
 
 MAX_DIFF_LINES_PER_FILE="${MAX_DIFF_LINES_PER_FILE:-500}"
 
+validate_default_path() {
+  local setting="$1" pattern="$2"
+  local value="${!setting:-}"
+  if [[ -z "$value" ]]; then
+    echo "Error: $setting is not set or is empty. Set it in your shell or ~/.claude/settings.json env block, or specify a full project path." >&2
+    return 1
+  fi
+  if [[ ! "$value" =~ $pattern ]]; then
+    echo "Error: $setting has an invalid path. Use letters, digits, dots, underscores or hyphens; namespace subgroups may be separated by /." >&2
+    return 1
+  fi
+}
+
 parse_args() {
   USE_DISCUSSIONS="0"
   INCLUDE_DIFF="0"
+  PARSED_POSITIONALS=()
+  PARSED_PROMPT=""
   local positionals=()
   local prompt_words=()
   local in_prompt=0
@@ -106,7 +121,11 @@ parse_args() {
       --discussions) USE_DISCUSSIONS="1" ;;
       --diff)        INCLUDE_DIFF="1" ;;
       *)
-        if [[ "${#positionals[@]}" -lt 2 ]]; then
+        if [[ "${#positionals[@]}" -eq 0 && "$arg" =~ ^[0-9]+$ ]]; then
+          validate_default_path GITLAB_DEFAULT_NAMESPACE '^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$' || return 1
+          validate_default_path GITLAB_DEFAULT_PROJECT '^[a-zA-Z0-9_.-]+$' || return 1
+          positionals=("${GITLAB_DEFAULT_NAMESPACE}/${GITLAB_DEFAULT_PROJECT}" "$arg")
+        elif [[ "${#positionals[@]}" -lt 2 ]]; then
           positionals+=("$arg")
         else
           in_prompt=1
@@ -115,6 +134,12 @@ parse_args() {
         ;;
     esac
   done
+  # Only omitted path components need defaults. Explicit paths are preserved;
+  # do not infer namespaces from remotes or try other namespaces.
+  if [[ -n "${positionals[0]:-}" && "${positionals[0]}" != */* ]]; then
+    validate_default_path GITLAB_DEFAULT_NAMESPACE '^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$' || return 1
+    positionals[0]="${GITLAB_DEFAULT_NAMESPACE}/${positionals[0]}"
+  fi
   PARSED_POSITIONALS=("${positionals[@]+"${positionals[@]}"}")
   PARSED_PROMPT="${prompt_words[*]+${prompt_words[*]}}"
   export USE_DISCUSSIONS INCLUDE_DIFF PARSED_PROMPT
